@@ -1,0 +1,4 @@
+# Old Claude-artifact version: contains personal profile details, never publish
+original/
+*.json.bak
+sculpt-backup-*.json

@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sculpt Coach</title>
+<meta name="theme-color" content="#0f0e0e">
+<meta name="description" content="Your personal training plan, workout log, food and progress tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, encouraging personal trainer — honest, never preachy.
+   IDEA: a training journal crossed with a studio membership card.
+   PICTURE: the user's silhouette now vs their goal shape, drawn from their answers.
+   COLOUR and TYPE: moody monochrome + one dusty-rose accent; Outfit headings, Inter body.
+   LAYOUT: single column app, tab bar at the bottom, cards with clear hierarchy. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4f2,#0f0e0e);--card:light-dark(#ffffff,#1a1818);--ink:light-dark(#161414,#f2efec);
+--mute:light-dark(#6d6763,#a39d98);--line:light-dark(#e6e1dc,#2c2928);--acc:light-dark(#b8466a,#e57f9f);
+--acc2:light-dark(#f4e3e8,#3a2029);--deep:light-dark(#161414,#f2efec);--ok:light-dark(#2f7a55,#6fd09f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,6vw,42px);font-weight:700}h2{font-size:22px;font-weight:600}h3{font-size:17px;font-weight:600}
+.wrap{max-width:760px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px) 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0}
+.mute{color:var(--mute)}.small{font-size:14px}.tiny{font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--bg);border-radius:14px;padding:12px}.stat b{display:block;font:600 22px Outfit,sans-serif;white-space:nowrap}
+.pill{display:inline-block;padding:4px 10px;border-radius:99px;background:var(--acc2);color:var(--acc);font-size:13px;font-weight:600}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--deep);color:var(--bg);border-color:var(--deep)}
+button.ghost{background:transparent}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:40px;padding:0 14px;font-weight:500}
+.chip.on{background:var(--deep);color:var(--bg);border-color:var(--deep)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{flex:1;max-width:140px;border:0;background:none;border-radius:12px;font-size:12px;font-weight:600;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:52px}
+nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav.tabs button.on{color:var(--acc)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ex{border-top:1px solid var(--line);padding:14px 0}.ex:first-child{border-top:0}
+.sets{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;margin-top:10px}
+.sets input{min-height:40px;padding:6px 10px}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+.msg{padding:12px 14px;border-radius:16px;margin:8px 0;max-width:92%;white-space:normal}
+.msg.u{background:var(--deep);color:var(--bg);margin-left:auto;border-bottom-right-radius:4px}
+.msg.a{background:var(--bg);border-bottom-left-radius:4px}.msg ul{margin:6px 0;padding-left:20px}
+.daytabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.daytabs button{flex:none}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}.note{background:var(--acc2);border-radius:14px;padding:12px 14px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--deep);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.fig{min-height:280px}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main class="wrap" id="view"><p class="mute">Loading…</p></main>
+<nav class="tabs" id="tabs"></nav>
+<div class="toast" id="toast"></div>
+<script>
+{
+/* ---------- data ---------- */
+const DEF_GOAL="Lean, defined back; smaller-looking waist with soft visible abs; round, lifted glutes; toned legs; shoulders that balance the hips; upright, graceful posture.";
+const DEF_PROFILE={name:"",age:25,sex:"female",ethnicity:"",height:165,weight:60,
+ shoulders:"average",hipVs:"about equal",hipDips:"no",lowerBody:"balanced",calves:"average",torso:"balanced",
+ goal:DEF_GOAL,priorities:["glutes","waist","back","shoulders"],timeline:"6 months",
+ experience:"beginner",days:3,minutes:45,location:"gym",equip:[],availDays:["Mon","Wed","Fri","Sat"],homeUntil:"",programStart:"",sportName:"",sportDays:[],sportGoals:[],
+ steps:6000,job:"",sleep:7,stress:3,
+ cycleRegular:"yes",cycleLen:28,lastPeriod:"",conditions:"",injuries:"",posture:[],
+ foodHistory:"no",diet:"",veg:"no",proteinLike:"",eatOut:"sometimes",
+ done:false};
+const EX={
+ hipthrust:{n:["Barbell hip thrust","Dumbbell glute bridge","Single-leg glute bridge (pause at top)"],s:4,r:"8–12",why:"Your main glute builder. Grows the upper glute 'shelf' and fills out the hip-dip area — without adding much size to the front of the thighs.",cue:"Chin tucked, ribs down, pause 1 s at the top."},
+ rdl:{n:["Romanian deadlift","Dumbbell RDL","Single-leg RDL, slow 3 s down"],s:3,r:"8–12",why:"Glutes and hamstrings for the lifted side view. Hip-hinge work, so it shapes legs from behind rather than bulking the quads.",cue:"Soft knees, push hips back, bar close to legs."},
+ kickback:{n:["Cable kickback (kick out at 45°)","Banded kickback","Quadruped kickback, 45° out"],s:3,r:"12–15",why:"Upper and side glute — helps round the top of the hips.",cue:"Lean forward slightly, squeeze, don't arch the lower back."},
+ abduction:{n:["Hip abduction machine (lean forward)","Banded seated abduction","Side-lying hip raise"],s:3,r:"15–20",why:"Targets glute medius and minimus, which sit right above your hip dips. This is the closest thing to 'filling' them.",cue:"Lean torso forward, control the return."},
+ sidelying:{n:["Side-lying hip raise","Side-lying leg raise"],s:3,r:"15/side",why:"Extra glute-med volume for the hip-dip area, easy to add at home.",cue:"Toes slightly down, lift from the hip."},
+ curtsy:{n:["Curtsy lunge","Curtsy lunge (dumbbells)","Curtsy lunge (bodyweight, slow)"],s:3,r:"10/side",why:"A single-leg move that loads the side glute more than a normal lunge.",cue:"Step back and across, hips square."},
+ stepup:{n:["Low step-up, torso forward","Chair step-up"],s:3,r:"10/side",why:"Glute-biased single-leg strength. Leaning forward shifts work away from the quads.",cue:"Drive through the heel, slow lowering."},
+ backext:{n:["45° back extension (glute-biased)","Frog pumps"],s:3,r:"15",why:"Glute endurance and that rounded lower-glute line.",cue:"Feet turned out, round the upper back, squeeze glutes."},
+ goblet:{n:["Goblet box squat (moderate weight)","Goblet box squat","Bodyweight box squat, slow tempo"],s:3,r:"10",why:"Keeps legs strong and balanced. Kept moderate on purpose, for a slim leg line.",cue:"Sit back to the box, knees track over toes."},
+ latpull:{n:["Lat pulldown","Band pulldown / assisted pull-up","Doorframe row / towel pulldown hold"],s:4,r:"8–12",why:"Widens the upper back. This makes your waist look smaller and builds the back lines from your reference photos.",cue:"Chest up, pull elbows to your back pockets."},
+ row:{n:["Seated cable row","One-arm dumbbell row","Backpack row (fill with books)"],s:3,r:"10–12",why:"Back thickness and posture: the 'open back' look.",cue:"Shoulders down, squeeze shoulder blades."},
+ ohp:{n:["Seated dumbbell shoulder press","Seated dumbbell shoulder press","Pike push-up (elevated hands)"],s:3,r:"8–10",why:"Shoulder caps — adds width so your shoulders balance your hips.",cue:"Ribs down, press slightly forward of the head."},
+ lateral:{n:["Cable or dumbbell lateral raise","Dumbbell / band lateral raise","Water-bottle lateral raise"],s:4,r:"12–20",why:"The most important move for your proportions. Side delts are what make shoulders look wider than hips.",cue:"Light weight, lead with elbows, stop at shoulder height."},
+ reardelt:{n:["Reverse pec-deck","Band pull-apart","Prone Y-T raise on the floor"],s:3,r:"15",why:"Rounder shoulders from behind and better posture.",cue:"Arms long, move from the shoulder."},
+ pushup:{n:["Incline push-up","Incline push-up"],s:3,r:"to 2 short of failure",why:"Chest and arm tone, plus shoulder health.",cue:"Body in one line, elbows at 45°."},
+ deadbug:{n:["Dead bug","Dead bug"],s:3,r:"8/side",why:"Deep core (transverse abdominis) for a flatter, tighter-looking stomach.",cue:"Press lower back into the floor, exhale fully."},
+ legraise:{n:["Hanging knee raise","Reverse crunch"],s:3,r:"10–15",why:"Lower abs for the soft ab definition you want.",cue:"Curl the pelvis up, don't swing."},
+ vacuum:{n:["Stomach vacuum","Stomach vacuum"],s:3,r:"20–30 s",why:"Trains core control and posture. It won't burn fat, but it helps you hold a tighter waist naturally.",cue:"Exhale everything, pull belly button to spine."},
+ plank:{n:["RKC plank","RKC plank"],s:3,r:"20–30 s",why:"Core strength without heavy loaded side bends, which can thicken the waist.",cue:"Squeeze glutes and quads, pull elbows to toes."},
+ pilates:{n:["Pilates / mobility flow","Pilates / mobility flow"],s:1,r:"20–30 min",why:"Posture, flexibility and a long, graceful line.",cue:"Pick any mat Pilates video you enjoy."},
+ liss:{n:["Incline treadmill walk","Brisk outdoor walk"],s:1,r:"25–35 min",why:"Low-stress fat loss that doesn't add leg bulk like hard hill sprints can.",cue:"You should be able to talk, but not sing."},
+ swing:{n:["Kettlebell swing","Dumbbell swing","Hip-hinge broad jump (stick the landing)"],s:3,r:"12",pw:1,why:"<b>Badminton + physique.</b> The explosive hip snap behind jump smashes and fast pushes back to base. It's also one of the best glute and conditioning moves there is.",cue:"Hinge, don't squat. Snap the hips and let the bell float to chest height."},
+ skater:{n:["Skater jump (lateral bound)","Skater jump","Skater jump"],s:3,r:"5/side",pw:1,why:"<b>Badminton + physique.</b> Side-to-side power for reaching wide shots, and it works the side glutes that soften hip dips.",cue:"Land softly on one leg and hold for 1 s, knee over toes."},
+ splitjump:{n:["Split-squat jump","Split-squat jump","Split-squat jump"],s:3,r:"4/side",pw:1,why:"<b>Badminton.</b> Explosive lunge power for the net and the push back. Low reps build speed, not bulky quads.",cue:"Jump straight up, switch legs, land quietly."},
+ footwork:{n:["6-corner shadow footwork","6-corner shadow footwork","6-corner shadow footwork"],s:4,r:"30 s on / 30 s off",pw:1,why:"<b>Badminton agility.</b> Lunge to each corner of an imaginary court and recover to base fast. This trains the quick recovery step after every shot.",cue:"Split-step before each move, stay on the balls of your feet, push off the lunge leg."},
+ mbthrow:{n:["Med-ball rotational scoop toss (to a wall)","Med-ball or band rotational throw","Fast band or towel rotational punch"],s:3,r:"6/side",pw:1,why:"<b>Smash power.</b> Trains the hip-to-shoulder rotation that drives a powerful smash. Your core works hard, which helps a defined waist rather than a thicker one.",cue:"Power starts from the back hip. Release fast, then reset fully between reps."},
+ woodchop:{n:["Cable woodchop (high to low)","Band woodchop","Fast bodyweight woodchop"],s:3,r:"10/side",why:"<b>Badminton + physique.</b> Rotational core strength for smashes and clears. Light-to-moderate weight keeps the waist tight, not thicker.",cue:"Rotate through the hips and upper back, arms stay long."},
+ extrot:{n:["Cable external rotation","Band external rotation","Band external rotation"],s:2,r:"15",why:"<b>Injury protection.</b> Rotator cuff strength protects your shoulder from hundreds of overhead smashes and clears.",cue:"Elbow pinned to your side, rotate out slowly."},
+ wrist:{n:["Dumbbell wrist curl + forearm rotations","Water-bottle wrist curl + forearm rotations","Water-bottle wrist curl + forearm rotations"],s:2,r:"15",why:"<b>Badminton.</b> Forearm and wrist strength for faster racket-head speed, sharper drops and fewer wrist aches.",cue:"Slow and controlled, full range."},
+ copenhagen:{n:["Copenhagen plank (short lever, on bench)","Copenhagen plank (on a chair)","Copenhagen plank (on a chair)"],s:2,r:"20 s/side",why:"<b>Injury protection + physique.</b> Strong inner thighs prevent the groin strains common in badminton lunges, and tighten the inner-thigh line.",cue:"Top knee on the bench, lift your hips into a straight line."},
+ calfecc:{n:["Slow single-leg calf raise (off a step)","Slow single-leg calf raise (off a step)","Slow single-leg calf raise (off a stair)"],s:2,r:"10/side",why:"<b>Injury protection.</b> Badminton is hard on the Achilles tendon. This low volume strengthens tendons without noticeably growing your calves.",cue:"Up on both feet, lower on one over 3 seconds."},
+ rsa:{n:["Bike or rower sprints","Shuttle-run sprints","Shuttle-run sprints"],s:1,r:"8 × 15 s hard / 45 s easy",why:"<b>Faster recovery between rallies.</b> Repeat-sprint training teaches your body to bounce back between hard efforts. It also burns lots of energy for leaning out.",cue:"All-out for 15 s, then fully easy. Stop if your sprints get much slower."}
+};
+const DAYS={
+ A:{t:"Glutes, hamstrings & power",ex:["swing","skater","hipthrust","rdl","abduction","kickback","calfecc"]},
+ B:{t:"Back, shoulders & smash power",ex:["mbthrow","latpull","row","ohp","lateral","extrot","legraise"]},
+ C:{t:"Agility, glute med & core",ex:["footwork","splitjump","curtsy","stepup","abduction","copenhagen","woodchop"]},
+ D:{t:"Upper, glutes & conditioning",ex:["latpull","lateral","pushup","reardelt","hipthrust","wrist","rsa"]},
+ E:{t:"Pilates & walk",ex:["pilates","liss","vacuum"]}
+};
+const KEYS={1:["A"],2:["A","B"],3:["A","B","C"],4:["A","B","C","D"],5:["A","B","E","C","D"],6:["A","B","E","C","A","D"]};
+const WEEK=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const FOOD={
+ Thai:{tip:"Rice is fine. Keep it to about a fist and build the plate around protein and veg.",l:[["Gai yang + som tam","grilled chicken, papaya salad, small fist of sticky rice"],["Pad kra pao gai + fried egg","ask for half rice, less oil"],["Larb gai / larb moo","high protein, eat with veg and a little sticky rice"],["Tom yum goong (clear)","light, add a boiled egg or tofu"],["Khao man gai","skip the skin, smaller rice"],["Yum woon sen with shrimp","glass noodle salad, good protein"],["7-Eleven snacks","boiled eggs, unsweetened soy milk, Greek yogurt, chicken breast packs"]]},
+ Korean:{tip:"The banchan (side dishes) are great for fibre. Fried chicken and sweet sauces are the things to keep occasional.",l:[["Bibimbap","lots of veg, egg and beef or tofu; use half the gochujang and a smaller rice portion"],["Bulgogi or dak-galbi","lean protein; wrap in lettuce (ssam) instead of extra rice"],["Sundubu-jjigae","soft tofu stew with seafood or egg, high protein and filling"],["Samgyetang","whole chicken ginseng soup, very high protein"],["Korean BBQ","pick chicken or lean beef over pork belly; load up on lettuce wraps and kimchi"],["Gyeran-jjim + kimchi","steamed egg, an easy protein side"],["Convenience store","samgak gimbap with tuna, boiled eggs, unsweetened soy milk, chicken breast"]]},
+ Japanese:{tip:"One of the easiest cuisines for your goal. Watch for tempura, katsu and creamy mayo sauces.",l:[["Sashimi or poke bowl","fish plus a moderate rice portion; ask for sauce on the side"],["Teishoku set","grilled fish (saba or salmon), miso soup, rice, pickles: a balanced plate"],["Chicken yakitori (shio)","salt seasoning instead of sweet tare sauce"],["Oyakodon","chicken and egg on rice; ask for less rice if you can"],["Edamame + miso soup","protein-rich starter or snack"],["Shabu-shabu","lean meat and lots of veg in broth; go easy on the sesame sauce"],["Konbini","onigiri with salmon, salad chicken, boiled eggs, natto, Greek yogurt"]]},
+ Chinese:{tip:"Steamed, braised and stir-fried dishes beat deep-fried and sweet-sour ones. Share dishes and add a veg plate.",l:[["Steamed fish with ginger & scallion","lean protein, light sauce"],["Hainanese / white-cut chicken","skip the skin, moderate rice"],["Tomato & egg stir-fry","cheap, high protein, eat with steamed rice"],["Mapo tofu","good protein; ask for less oil"],["Dim sum (pick smart)","har gow, steamed buns with chicken or pork, cheung fun; fewer fried items"],["Wonton noodle soup","clear broth, add extra greens"],["Stir-fried greens (choy sum, gai lan)","order one with every meal for fibre"]]},
+ Vietnamese:{tip:"Fresh herbs, broths and rice paper make this naturally light. Watch the fried spring rolls and sweet iced coffee.",l:[["Pho ga or pho bo (lean cuts)","high protein broth; add extra herbs and bean sprouts"],["Goi cuon (fresh rolls)","shrimp or pork in rice paper; a good snack or light meal"],["Bun cha / bun thit nuong","grilled pork with noodles and lots of herbs; go easy on the sugary dipping sauce"],["Com tam with grilled chicken","broken rice plate; smaller rice, add the egg"],["Banh mi with grilled chicken","protein-filled; ask for light pâté and mayo"],["Canh chua","sour fish soup with tamarind and veg"],["Ca phe sua da","have it as an occasional treat, or ask for less condensed milk"]]}
+};
+let cuisine="Thai";
+
+/* ---------- state ---------- */
+const today=()=>new Date().toLocaleDateString("en-CA");
+/* AI features (coach chat, meal photo estimate) need a model API. Off in the standalone app for now:
+   set to true once a backend for them exists, and rewrite ask()/estimate() to call it. */
+const AI=false;
+const DEF_REM={on:false,time:"18:00",lastShown:""};
+let S={prep:{},profile:{...DEF_PROFILE},logs:[],workouts:{},chat:[],meals:{},busy:{},rem:{...DEF_REM},updated:0};
+try{const l=JSON.parse(localStorage.getItem("sculpt")||"null");if(l&&l.profile)S=fix(l)}catch(e){}
+function fix(s){const sp=s.profile||{};if(!sp.sportGoals)sp.sportGoals=[];
+ return{prep:s.prep||{},profile:{...DEF_PROFILE,...sp},logs:s.logs||[],workouts:s.workouts||{},chat:s.chat||[],meals:s.meals||{},busy:s.busy||{},rem:{...DEF_REM,...(s.rem||{})},updated:s.updated||0}}
+let tab=S.profile.done?"today":"profile",selDay=null,syncNote="";
+if(!AI&&tab==="coach")tab="today";
+/* All data lives on this device (localStorage). Ask the browser not to evict it under storage pressure. */
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
+function save(){S.updated=Date.now();try{localStorage.setItem("sculpt",JSON.stringify(S))}catch(e){toast("Phone storage is full — delete some old logs")}syncReminders()}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2200)}
+const P=()=>S.profile;
+const home=()=>P().location==="home"||(!!P().homeUntil&&today()<=P().homeUntil);
+function bmi(){const p=P();return p.weight/((p.height/100)**2)}
+function nutrition(){const p=P();
+ const bmr=10*p.weight+6.25*p.height-5*p.age-161;
+ let f=1.35;if(p.steps>=8000)f+=.1;if(p.steps>=11000)f+=.1;f+=Math.max(0,(+p.days-3))*.03;if(p.sportName)f+=(p.sportDays||[]).length*.04;if(/standing|active|physical/i.test(p.job))f+=.08;
+ const tdee=bmr*f;const wantLean=p.priorities.includes("legs")||p.priorities.includes("waist");
+ const target=Math.max(1550,Math.round((tdee-(wantLean?300:0))/10)*10);
+ return{tdee:Math.round(tdee/10)*10,kcal:target,protein:Math.round(p.weight*1.8),steps:Math.max(8000,Math.round(p.steps/1000)*1000+2000)}}
+function cycle(){const p=P();if(!p.lastPeriod||p.cycleRegular==="no")return null;
+ const d=Math.floor((new Date(today())-new Date(p.lastPeriod))/864e5)%(+p.cycleLen||28)+1;if(d<1)return null;
+ const L=+p.cycleLen||28;
+ if(d<=5)return{d,ph:"Period",tip:"Train if you feel up to it, but lighter is fine. Walking and Pilates count. Iron-rich food helps (larb, leafy greens)."};
+ if(d<=L/2-2)return{d,ph:"Follicular",tip:"Energy is usually highest now — a great week to push for heavier weights or extra reps."};
+ if(d<=L/2+1)return{d,ph:"Ovulation",tip:"Still strong. Warm up well, since joints can feel looser."};
+ return{d,ph:"Luteal",tip:"Hunger and water weight often go up (0.5–2 kg is normal). Don't judge progress by the scale this week; keep protein high."}}
+const dname=d=>WD[new Date(d+"T12:00").getDay()];
+function weekDates(ref){const d=new Date(ref+"T12:00");d.setDate(d.getDate()-(d.getDay()+6)%7);return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return x.toLocaleDateString("en-CA")})}
+const sportUsual=d=>!!P().sportName&&(P().sportDays||[]).includes(dname(d));
+const isSport=d=>sportUsual(d)&&S.busy[d]!=="free";
+function isAv(d){if(isSport(d))return false;const o=S.busy[d];return o==="free"||(o!=="busy"&&P().availDays.includes(dname(d)))}
+const addDay=(d,n)=>{const x=new Date(d+"T12:00");x.setDate(x.getDate()+n);return x.toLocaleDateString("en-CA")};
+function weekPlan(ref=today()){const t=today(),ds=weekDates(ref),want=+P().days;
+ const avAll=ds.filter(isAv),n=Math.min(want,avAll.length),keys=[...(KEYS[n]||[])],plan={},done={};
+ for(const d of ds){const w=S.workouts[d];if((d<t||(d===t&&w&&w.finished))&&w&&w.finished){plan[d]=w.day;done[d]=1;const i=keys.indexOf(w.day);if(i>-1)keys.splice(i,1)}}
+ const fut=ds.filter(d=>d>=t&&!done[d]&&isAv(d)),m=Math.min(keys.length,fut.length);
+ for(let i=0;i<m;i++)plan[fut[Math.floor(i*fut.length/m)]]=keys[i];
+ /* keep leg-heavy days off the day before a sport, so legs are fresh and injury risk stays low */
+ const LEG=["A","C"],slots=Object.keys(plan).filter(d=>!done[d]).sort();
+ for(const d of slots){if(LEG.includes(plan[d])&&isSport(addDay(d,1))){const o=slots.find(x=>x!==d&&!LEG.includes(plan[x])&&!isSport(addDay(x,1)));if(o)[plan[d],plan[o]]=[plan[o],plan[d]]}}
+ return{ds,plan,done,n,want,free:avAll.length,left:keys.length-m}}
+function dayKeyFor(date){return weekPlan(date).plan[date]||null}
+function exName(id){const e=EX[id];if(!home())return e.n[0];const p=P(),w=p.equip.includes("dumbbells")||p.equip.includes("kettlebell");return(!w&&e.n[2])||e.n[1]}
+function exList(k){const p=P();let l=[...DAYS[k].ex];
+ if(home())l=l.map(x=>x==="abduction"&&k==="C"?"sidelying":x);
+ if(+p.minutes<45)l=l.slice(0,Math.max(3,l.length-2));
+ if(/knee/i.test(p.injuries))l=l.filter(x=>!["curtsy","goblet","splitjump","skater"].includes(x));
+ if(/back|spine/i.test(p.injuries))l=l.map(x=>x==="rdl"?"backext":x);
+ return[...new Set(l)]}
+function setsFor(id){let s=EX[id].s;if(P().experience==="beginner"&&s>=4)s=3;const ph=phase();if(ph&&ph.deload&&s>1)s--;else if(ph&&!ph.pre&&ph.block===1&&EX[id].pw&&s>2)s--;return s}
+const PHASES=[["Foundation","Learn the technique. Leave 2–3 reps in reserve and keep jumps low and controlled."],["Build","Add weight or reps each week. Finish sets with 1–2 reps in reserve. Jumps get faster and higher."],["Power & sculpt","Heaviest phase. Jumps at full effort with full rest between sets. This is when your smash gets sharper."]];
+function phase(d=today()){const st=P().programStart;if(!st)return null;const days=Math.floor((new Date(d+"T12:00")-new Date(st+"T12:00"))/864e5);
+ if(days<0)return{pre:true,daysTo:-days};const wk=Math.floor(days/7)+1,cyc=(wk-1)%12+1,block=Math.ceil(cyc/4);
+ return{wk,cyc,block,round:Math.floor((wk-1)/12)+1,deload:cyc%4===0,name:PHASES[block-1][0],tip:cyc%4===0?"Deload week: same exercises, one fewer set and about 20% lighter. You recover, and your sport feels fresher.":PHASES[block-1][1]}}
+function phaseCard(){const ph=phase();if(!ph)return"";
+ if(ph.pre)return `<section class="card"><div class="row between"><h2>Pre-season</h2><span class="pill">Gym starts in ${ph.daysTo} day${ph.daysTo===1?"":"s"}</span></div>
+  <p class="small">Home workouts until ${new Date(P().homeUntil+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long"})}, so you build the habit and learn the moves. Your 12-week gym program starts on <b>${new Date(P().programStart+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</b>.</p>
+  <p class="small" style="margin-bottom:4px"><b>Get ready</b></p>
+  ${PREP.map((t,i)=>`<label class="row small" style="font-weight:400;flex-wrap:nowrap;margin:6px 0"><input type="checkbox" data-prep="${i}" style="width:22px;min-height:22px;flex:none" ${S.prep[i]?"checked":""}> <span>${t}</span></label>`).join("")}</section>`;
+ return `<section class="card"><div class="row between"><h2>Week ${ph.cyc} of 12</h2><span class="pill">${ph.deload?"Deload":esc(ph.name)}</span></div>
+  <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:10px 0">${Array.from({length:12},(_,i)=>`<div style="height:8px;border-radius:4px;background:${i<ph.cyc?"var(--acc)":"var(--line)"};${(i+1)%4===0?"opacity:.6":""}"></div>`).join("")}</div>
+  <p class="small" style="margin:0">${ph.tip}</p>${ph.round>1?`<p class="tiny mute">Round ${ph.round}: same structure, aim to beat your round ${ph.round-1} numbers.</p>`:""}</section>`}
+const PREP=["Pick your gym and sign up (ask about a free trial that starts on your program start date)","Book an intro session so a trainer shows you the machines","Check the gym has a hip-thrust setup, cable machine, kettlebells and a med ball","Take start photos and measurements on day one (Progress tab)","Pack a gym bag: flat-soled training shoes (keep sport shoes for your sport), water bottle, small towel"];
+function lastPerf(id,before){const ds=Object.keys(S.workouts).filter(d=>d<before).sort().reverse();
+ for(const d of ds){const w=S.workouts[d].ex?.[id];if(w&&w.some(x=>x.r))return{d,sets:w.filter(x=>x.r)}}return null}
+function md(t){let h=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+ h=h.split(/\n/).map(l=>/^\s*[-•*]\s+/.test(l)?"<li>"+l.replace(/^\s*[-•*]\s+/,"")+"</li>":l+"<br>").join("");
+ return h.replace(/(<li>.*?<\/li>)+/g,m=>"<ul>"+m+"</ul>")}
+
+/* ---------- silhouette ---------- */
+function shape(o){const{s,w,h,dip,th}=o,cx=0;
+ const R=[[16,24],[s,64],[s-6,96],[w,150],[h,200],[h-dip,226],[th,262],[th-8,300]];
+ const pt=(x,y)=>`${x},${y}`;
+ let d=`M${pt(-16,10)} L${pt(-16,24)} C${pt(-30,40)} ${pt(-s,44)} ${pt(-s,64)} C${pt(-s,80)} ${pt(-(s-6),88)} ${pt(-(s-6),96)} C${pt(-(s-8),120)} ${pt(-w,135)} ${pt(-w,150)} C${pt(-w,172)} ${pt(-h,182)} ${pt(-h,200)} C${pt(-h,214)} ${pt(-(h-dip),220)} ${pt(-(h-dip),226)} C${pt(-(h-dip),240)} ${pt(-th,248)} ${pt(-th,262)} L${pt(-(th-8),300)} L${pt(-4,300)} L${pt(-4,250)} L${pt(4,250)} L${pt(4,300)} L${pt(th-8,300)} L${pt(th,262)} C${pt(th,248)} ${pt(h-dip,240)} ${pt(h-dip,226)} C${pt(h-dip,220)} ${pt(h,214)} ${pt(h,200)} C${pt(h,182)} ${pt(w,172)} ${pt(w,150)} C${pt(w,135)} ${pt(s-8,120)} ${pt(s-6,96)} C${pt(s-6,88)} ${pt(s,80)} ${pt(s,64)} C${pt(s,44)} ${pt(30,40)} ${pt(16,24)} L${pt(16,10)} Z`;return d}
+function silhouettes(){const p=P();
+ const s=p.shoulders==="narrow"?54:p.shoulders==="broad"?66:60;
+ const h=p.hipVs==="much wider"?s+12:p.hipVs==="slightly wider"?s+5:p.hipVs==="narrower"?s-4:s;
+ const cur={s,w:Math.round(h*.68),h,dip:p.hipDips==="yes"?7:2,th:p.lowerBody==="thicker"?h-2:h-8};
+ const goal={s:Math.max(s+6,h+1),w:Math.round(h*.6),h:h+1,dip:p.hipDips==="yes"?3:1,th:cur.th-5};
+ return `<svg viewBox="-150 -42 300 352" role="img" aria-label="Illustration of your current shape and goal shape">
+ <defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".18"/><stop offset=".5" stop-color="var(--acc)" stop-opacity=".32"/><stop offset="1" stop-color="var(--acc)" stop-opacity=".18"/></linearGradient></defs>
+ <ellipse cx="0" cy="304" rx="90" ry="5" fill="var(--line)"/>
+ <ellipse cx="0" cy="-14" rx="19" ry="23" fill="url(#g1)" stroke="var(--acc)" stroke-width="1.5"/>
+ <path d="${shape(cur)}" fill="url(#g1)" stroke="var(--acc)" stroke-width="1.5"/>
+ <path d="${shape(goal)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/>
+ <g font-size="11" font-family="Inter" fill="var(--mute)">
+ <text x="${goal.s+8}" y="66">wider shoulders</text><text x="${goal.w+14}" y="152">smaller waist</text>
+ <text x="${goal.h+8}" y="228">softer hip dips</text>
+ <text x="${-goal.s-8}" y="66" text-anchor="end">lats &amp; delts</text><text x="${-goal.w-14}" y="152" text-anchor="end">core</text><text x="${-goal.h-8}" y="210" text-anchor="end">glutes</text></g>
+ </svg>`}
+
+/* ---------- views ---------- */
+const ICON={today:'<path d="M4 11l8-7 8 7v9H4z"/>',food:'<path d="M3 12h18a9 9 0 0 1-18 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/>',train:'<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',progress:'<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>',coach:'<path d="M4 5h16v11H9l-5 4z"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'};
+function nav(){$("#tabs").innerHTML=["today","train","food","progress",...(AI?["coach"]:[]),"profile"].map(t=>`<button data-tab="${t}" class="${tab===t?"on":""}" aria-label="${t}"><svg viewBox="0 0 24 24">${ICON[t]}</svg>${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}
+
+function vToday(){const p=P(),n=nutrition(),k=dayKeyFor(today()),c=cycle(),b=bmi();
+ const doneToday=S.workouts[today()]?.finished;
+ return `<div class="row between"><div><p class="mute small" style="margin:0">${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}</p><h1>${p.name?"Hi "+esc(p.name):"Your sculpt plan"}</h1></div></div>
+ ${syncNote?`<p class="note">${esc(syncNote)}</p>`:""}
+ <section class="card hero">
+  <div class="fig">${silhouettes()}</div>
+  <div><span class="pill">Goal shape</span><h2 style="margin:10px 0 6px">Build the top, shape the hips, lean out overall</h2>
+  <p class="small mute">Filled shape: you now, from your answers. Dashed: your goal. It's an illustration, not a scan.</p>
+  <p class="small">For your build, the biggest visual change comes from <b>wider shoulders and lats</b> plus <b>upper-glute growth</b>. Together they make the waist look much smaller and soften the hip dips, while a small calorie deficit leans out your legs.</p></div>
+ </section>
+ ${phaseCard()}
+ <section class="card"><div class="row between"><h2>Today</h2>${k?`<span class="pill">${esc(DAYS[k].t)}</span>`:""}</div>
+  ${k?`<p class="small mute">${exList(k).length} exercises · about ${p.minutes} min</p>
+   <ol class="small" style="padding-left:20px;margin:8px 0">${exList(k).map(id=>`<li>${esc(exName(id))} <span class="mute">${setsFor(id)} × ${EX[id].r}</span></li>`).join("")}</ol>
+   <div class="row"><button class="primary" data-go="train" data-day="${k}">${doneToday?"View today's log ✓":"Start workout"}</button>${doneToday?"":`<button class="ghost" data-avail="${today()}">Can't train today</button>`}</div>`
+  :isSport(today())?`<p><b>${esc(P().sportName)} today</b>, which counts as your workout. No lifting needed.</p>
+   <ul class="small" style="padding-left:20px;margin:8px 0"><li><b>Before:</b> a carb + protein snack 1–2 h before (banana + soy milk, or onigiri + boiled egg) and water.</li>
+   <li><b>Warm up 8–10 min:</b> ankle circles, lateral lunges, hip openers, arm circles and light shoulder rotations (protects your shoulder for smashes).</li>
+   <li><b>After:</b> stretch calves, hip flexors and shoulders; have a protein-rich meal within a couple of hours.</li></ul>
+   ${/badminton/i.test(P().sportName)?`<p class="tiny mute">Badminton is great cardio and footwork. It won't make your calves noticeably bigger. Calf size is mostly genetic, and the lunging mostly builds endurance.</p>`:""}
+   <button class="ghost" data-avail="${today()}">Not playing today</button>`
+  :`<p>${isAv(today())?"Rest day.":"Busy day, no workout planned."} Aim for <b>${n.steps.toLocaleString()} steps</b>, and do 10 minutes of stretching or Pilates if you feel like it.</p>
+   ${(()=>{const wp=weekPlan(),nx=wp.ds.find(d=>d>today()&&wp.plan[d]&&!wp.done[d]);return nx?`<p class="small mute">Next: <b>${esc(DAYS[wp.plan[nx]].t)}</b> on ${dname(nx)}.</p>`:""})()}
+   <button data-go="train">See weekly plan</button>`}
+ </section>
+ <section class="card"><h2>Daily targets</h2>
+  <div class="grid3" style="margin-top:12px">
+   ${p.foodHistory==="yes"?"":`<div class="stat"><span class="tiny mute">Calories</span><b>${n.kcal}</b><span class="tiny mute">maintenance ≈ ${n.tdee}</span></div>`}
+   <div class="stat"><span class="tiny mute">Protein</span><b>${n.protein} g</b><span class="tiny mute">1.8 g per kg</span></div>
+   <div class="stat"><span class="tiny mute">Steps</span><b>${n.steps.toLocaleString()}</b><span class="tiny mute">daily</span></div>
+   <div class="stat"><span class="tiny mute">Sleep</span><b>7–9 h</b><span class="tiny mute">you said ${p.sleep} h</span></div>
+  </div>
+  <p class="tiny mute" style="margin-top:10px">${p.foodHistory==="yes"?"Calorie numbers are hidden because of your answer about food. Focus on protein at each meal and regular eating.":`Your BMI is ${b.toFixed(1)}${(()=>{const asian=/thai|asian|chinese|japanese|korean|vietnam|filipin|indones|malay|indian/i.test(P().ethnicity),hi=asian?22.9:24.9;return b<18.5?", which is below the healthy range, so focus on eating enough and getting stronger rather than losing weight.":b<=hi?`, inside the healthy range (18.5–${hi}${asian?" in Asian BMI guidance":""}).`:`, a little above the ${asian?"Asian ":""}guideline range (18.5–${hi}), but BMI can't tell muscle from fat.`})()} Your goal is <b>recomposition</b>: building muscle while losing a little fat slowly, not crash dieting.`}</p>
+ </section>
+ ${c?`<section class="card"><div class="row between"><h2>Cycle check-in</h2><span class="pill">Day ${c.d} · ${c.ph}</span></div><p class="small">${c.tip}</p></section>`:""}
+ <section class="card"><div class="row between"><h2>Food today</h2><span class="pill">${(S.meals[today()]||[]).length} logged</span></div>
+  ${(()=>{const t=dayTotals();return `<div class="grid2" style="margin-top:12px"><div class="stat"><span class="tiny mute">Protein so far</span><b>${t.p} / ${n.protein} g</b>${bar(t.p/n.protein)}</div>${p.foodHistory==="yes"?"":`<div class="stat"><span class="tiny mute">Calories (rough)</span><b>~${t.k} / ${n.kcal}</b>${bar(t.k/n.kcal)}</div>`}</div>`})()}
+  <div class="row" style="margin-top:12px"><button class="primary" data-go="food">${AI?"Snap a meal":"Log a meal"}</button><button data-go="food">Food ideas</button></div></section>`}
+const bar=f=>`<div style="height:6px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.max(0,Math.min(100,f*100))}%;background:var(--acc)"></div></div>`;
+function dayTotals(d=today()){const ms=S.meals[d]||[];return{k:Math.round(ms.reduce((a,m)=>a+(+m.kcal||0),0)),p:Math.round(ms.reduce((a,m)=>a+(+m.protein||0),0))}}
+let draft={note:""};
+function vFood(){const p=P(),n=nutrition(),hide=p.foodHistory==="yes",ms=S.meals[today()]||[],t=dayTotals(),r=draft.res;
+ return `<h1>Food</h1>
+ <section class="card"><div class="row between"><h2>Today</h2><span class="pill">${ms.length} meal${ms.length===1?"":"s"}</span></div>
+  <div class="grid2" style="margin-top:12px"><div class="stat"><span class="tiny mute">Protein</span><b>${t.p} / ${n.protein} g</b>${bar(t.p/n.protein)}</div>
+  ${hide?"":`<div class="stat"><span class="tiny mute">Calories (rough)</span><b>~${t.k} / ${n.kcal}</b>${bar(t.k/n.kcal)}</div>`}</div>
+  ${ms.length?ms.map((m,i)=>`<div class="ex small row between" style="flex-wrap:nowrap"><div><b>${esc(m.dish)}</b><br><span class="mute">${esc(m.time)} · ${Math.round(m.protein)} g protein${hide?"":` · ~${Math.round(m.kcal)} kcal`}</span></div><button class="ghost tiny" style="min-height:36px;padding:0 12px;flex:none" data-delmeal="${i}" aria-label="Delete meal">✕</button></div>`).join(""):`<p class="small mute">Nothing logged yet today.</p>`}
+ </section>
+ ${AI?"":`<section class="card"><h2>Log a meal</h2>
+  <p class="tiny mute">Write down what you ate and a rough number. Packaged food has it on the label; for dishes, a palm of chicken, fish or tofu is about 25 g of protein${hide?"":" and a fist of rice about 200 kcal"}.</p>
+  <label for="mdish">Meal</label><input id="mdish" placeholder="e.g. Pad kra pao gai, half rice" maxlength="80">
+  <div class="grid2"><div><label for="mprot">Protein (g)</label><input id="mprot" inputmode="decimal"></div>
+  ${hide?"":`<div><label for="mkcal">Calories (rough)</label><input id="mkcal" inputmode="decimal"></div>`}</div>
+  <div class="row" style="margin-top:12px"><button class="primary" id="savemanual">Save meal</button></div>
+  <p class="tiny mute" style="margin:10px 0 0">The photo estimator is switched off in this version of the app.</p></section>`}
+ ${!AI?"":`<section class="card"><h2>Snap a meal</h2>
+  <p class="tiny mute">Take or choose a photo and get a rough estimate. Photo estimates are often 20–30% off, because hidden oil, sauces and rice portions are hard to see. Use them as a guide, and adjust the numbers if you know better.</p>
+  <input type="file" accept="image/*" id="mealfile" hidden>
+  ${draft.url?`<img src="${draft.url}" alt="Your meal photo" style="width:100%;max-height:280px;object-fit:cover;border-radius:14px;margin-top:6px">`:""}
+  <div class="row" style="margin-top:10px"><button id="pick">${draft.url?"Change photo":"Take or choose photo"}</button>${draft.url?'<button class="ghost" id="clearimg">Remove photo</button>':""}</div>
+  <label for="mealnote">${draft.url?"Anything the photo can't show? (optional)":"Or just describe what you ate"}</label>
+  <input id="mealnote" value="${esc(draft.note)}" placeholder="e.g. half rice, no chicken skin, shared with a friend">
+  <div class="row" style="margin-top:12px"><button class="primary" id="estimate" ${draft.loading?"disabled":""}>${draft.loading?"Estimating…":"Estimate"}</button></div>
+  ${draft.err?`<p class="note" style="margin-top:12px">${esc(draft.err)}</p>`:""}
+  ${r?`<div class="card" style="margin:14px 0 0;background:var(--bg)">
+   <label for="rdish" style="margin-top:0">Meal</label><input id="rdish" value="${esc(r.dish)}">
+   <div class="grid2"><div><label for="rprot">Protein (g)</label><input id="rprot" inputmode="decimal" value="${Math.round(r.protein)}"></div>
+   ${hide?"":`<div><label for="rkcal">Calories</label><input id="rkcal" inputmode="decimal" value="${Math.round(r.kcal)}"></div>`}</div>
+   <p class="tiny mute" style="margin:8px 0 0">${hide?"":`Likely range ${Math.round(r.lo)}–${Math.round(r.hi)} kcal · `}confidence: ${esc(r.conf)}</p>
+   ${r.items.length?`<details class="small" style="margin-top:6px"><summary class="mute">What I saw</summary>${r.items.map(i=>`<div class="row between" style="padding:4px 0"><span>${esc(i.name)} <span class="mute">${esc(i.portion||"")}</span></span><span class="mute" style="white-space:nowrap">${Math.round(+i.protein||0)} g${hide?"":` · ${Math.round(+i.kcal||0)} kcal`}</span></div>`).join("")}</details>`:""}
+   ${r.tip?`<p class="small" style="margin:10px 0 0"><b>Tip:</b> ${esc(r.tip)}</p>`:""}
+   <div class="row" style="margin-top:12px"><button class="primary" id="savemeal">Save meal</button><button class="ghost" id="discard">Discard</button></div></div>`:""}
+ </section>`}
+ <section class="card"><h2>Food that fits your goal</h2>
+  <div class="chips" style="margin-top:12px">${Object.keys(FOOD).map(c=>`<button class="chip ${c===cuisine?"on":""}" data-cuisine="${c}">${c}</button>`).join("")}</div>
+  <p class="tiny mute" style="margin:10px 0 0">${FOOD[cuisine].tip}</p>
+  <div style="margin-top:6px">${FOOD[cuisine].l.map(t=>`<div class="ex small"><b>${t[0]}</b><br><span class="mute">${t[1]}</span></div>`).join("")}</div>
+  <p class="tiny mute" style="margin:6px 0 0">Every meal: a palm or two of protein, a fist of rice or noodles, and half the plate veg.${AI?" Ask the Coach for ideas from any other cuisine.":""}</p></section>`}
+async function shrink(file){try{const bm=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.85))}catch(e){return file}}
+async function estimate(){const d=draft;if(d.loading)return;d.note=($("#mealnote")||{}).value||d.note||"";
+ if(!d.blob&&!d.note.trim()){toast("Add a photo or describe your meal");return}
+ const sample=window.claude&&claude.use?await claude.use("sample"):null;
+ if(!sample){toast("The food scanner is unavailable in this view");return}
+ d.loading=true;d.err="";d.res=null;render();
+ const hide=P().foodHistory==="yes";
+ const prompt=`You estimate nutrition from meal photos and descriptions for a fitness app. About the user: ${P().age}-year-old ${P().sex}${P().ethnicity?", "+P().ethnicity:""}; usually eats: ${P().diet||"not stated"}.
+${d.blob?"Identify the food in the attached photo. Judge portion sizes from plate, bowl and utensil size.":"There is no photo; estimate from the description."}
+User note: ${JSON.stringify(d.note||"none")}
+Be realistic: include cooking oil, sauces, sugar in dressings and the rice portion. If the note says they shared or ate part of it, scale it down.
+Return ONLY JSON: {"dish":string,"items":[{"name":string,"portion":string,"kcal":number,"protein":number}],"kcal":number,"kcal_low":number,"kcal_high":number,"protein":number,"confidence":"low"|"medium"|"high","tip":string}
+"tip" is one short, kind sentence on how this meal could better support building muscle and a lean waist (usually more protein or veg, less oil or sugar). Never shame, never suggest skipping meals${hide?", and do not mention calories or weight loss in the tip":""}.
+If there is no food in the photo, return {"error":"short reason"}.`;
+ try{const opts={cache:false};
+  if(d.blob){let ok=true;try{const l=await sample.limits();ok=!!(l&&l.images)}catch(e){}
+   if(!ok)throw{code:"no_images"};opts.images=[d.blob]}
+  const r=await sample.json(prompt,opts);
+  if(!r||r.error)throw{code:"nofood",message:r&&r.error};
+  const kc=+r.kcal||0;
+  d.res={dish:String(r.dish||"Meal").slice(0,80),items:Array.isArray(r.items)?r.items.slice(0,10):[],kcal:kc,lo:+r.kcal_low||kc*.8,hi:+r.kcal_high||kc*1.25,protein:+r.protein||0,conf:String(r.confidence||"medium"),tip:String(r.tip||"").slice(0,240)}}
+ catch(e){d.err=e.code==="no_images"?"Photo scanning isn't available here. Describe the meal in words instead.":e.code==="nofood"?"I couldn't find food in that photo"+(e.message?": "+e.message:"")+".":e.code==="rate_limited"?"Too many requests. Try again in a minute.":e.code==="not_granted"?"The scanner wasn't given permission.":"Couldn't estimate that one. Try again, or describe it in words."}
+ d.loading=false;render()}
+
+function vTrain(){const k=selDay||dayKeyFor(today())||"A";selDay=k;
+ const wp=weekPlan(),t=today(),used=[...new Set(KEYS[Math.max(1,wp.n)]||["A"])];
+ const date=today(),w=S.workouts[date]&&S.workouts[date].day===k?S.workouts[date]:{day:k,ex:{}};
+ return `<h1>Train</h1>
+ ${phaseCard()}
+ <section class="card"><div class="row between"><h2>This week</h2><span class="pill">${home()?"Home workouts":"Gym"}</span></div>
+  <p class="tiny mute">Tap a day to mark it <b>busy</b> or <b>free</b> (or tap a ${esc(P().sportName||"sport")} day if you're not playing). Your sessions move around it, and missed ones shift to your next free day.${P().homeUntil&&home()&&P().location!=="home"?` Home workouts until ${new Date(P().homeUntil+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})}, then back to the gym.`:""}</p>
+  <div class="grid3 small" style="margin-top:10px">${wp.ds.map(d=>{const key=wp.plan[d],past=d<t,av=isAv(d);
+   return `<button class="stat" data-avail="${d}" ${past?"disabled":""} style="text-align:left;height:auto;padding:10px 12px;border-radius:14px;border:1px solid ${d===t?"var(--acc)":"transparent"};font-weight:400;display:block;${!av&&!wp.done[d]&&!isSport(d)?"opacity:.55":""}">
+    <span class="tiny mute">${dname(d)} ${+d.slice(8)}${d===t?" · today":""}</span><br>
+    ${key?`<b style="font-size:15px;display:inline;white-space:normal">${esc(DAYS[key].t)}</b>${wp.done[d]?' <span style="color:var(--ok)">✓</span>':""}`:isSport(d)?`<b style="font-size:15px;display:inline;color:var(--acc)">${esc(P().sportName)}</b>`:av?'<span class="mute">Rest + steps</span>':'<span class="mute">Busy</span>'}</button>`}).join("")}</div>
+  ${wp.free<wp.want?`<p class="note" style="margin-top:12px">You have ${wp.free} free day${wp.free===1?"":"s"} this week but want ${wp.want} sessions, so this week runs a ${wp.n}-day version of the plan. That's still plenty to make progress.</p>`:""}
+  ${wp.left>0?`<p class="note" style="margin-top:12px">${wp.left} session${wp.left>1?"s":""} won't fit before Sunday. Don't cram, just carry on next week. Consistency beats catching up.</p>`:""}
+ </section>
+ <div class="daytabs">${used.map(x=>`<button class="chip ${x===k?"on":""}" data-day="${x}">${esc(DAYS[x].t)}</button>`).join("")}</div>
+ <section class="card"><div class="row between"><h2>${esc(DAYS[k].t)}</h2><span class="pill">${home()?"Home":"Gym"}</span></div>
+ <p class="tiny mute">Warm up 5–8 min (easy cardio, leg swings, arm circles). Do the <b>power and agility moves first</b>, while you're fresh: quality over quantity, full rest (about 90 s), and stop if you slow down. Then the strength work, resting 60–120 s. Stop each set with 1–2 reps left in the tank. When you hit the top of the rep range on every set, add a little weight next time.</p>
+ ${exList(k).map(id=>{const e=EX[id],lp=lastPerf(id,date),n=setsFor(id),cur=w.ex[id]||[];
+  const top=parseInt(String(e.r).split(/[–/ ]/)[1]||e.r);const up=lp&&lp.sets.length>=n&&lp.sets.every(x=>+x.r>=top);
+  return `<div class="ex"><div class="row between"><h3>${esc(exName(id))}</h3><span class="small mute" style="white-space:nowrap">${n} × ${e.r}</span></div>
+  <details class="small"><summary class="mute">Why this is in your plan</summary><p style="margin:6px 0">${e.why}</p><p class="mute" style="margin:0">Cue: ${e.cue}</p></details>
+  ${lp?`<p class="tiny mute" style="margin:4px 0">Last time (${lp.d}): ${lp.sets.map(x=>(x.w?x.w+"kg×":"")+x.r).join(", ")}${up?' · <b style="color:var(--ok)">add weight today</b>':""}</p>`:""}
+  ${e.s>1?`<div class="sets tiny"><span></span><span class="mute">kg</span><span class="mute">reps / sec</span>${Array.from({length:n},(_,i)=>`<span class="mute">${i+1}</span><input inputmode="decimal" data-ex="${id}" data-i="${i}" data-f="w" value="${esc(cur[i]?.w||"")}" aria-label="Set ${i+1} weight"><input inputmode="numeric" data-ex="${id}" data-i="${i}" data-f="r" value="${esc(cur[i]?.r||"")}" aria-label="Set ${i+1} reps">`).join("")}</div>`
+  :`<label class="row small" style="font-weight:500"><input type="checkbox" style="width:22px;min-height:22px" data-ex="${id}" data-i="0" data-f="r" ${cur[0]?.r?"checked":""}> Done</label>`}</div>`}).join("")}
+ <div class="row" style="margin-top:12px"><button class="primary" id="finish">${w.finished?"Saved ✓ — update":"Finish workout"}</button></div>
+ </section>`}
+
+function vProgress(){const L=[...S.logs].sort((a,b)=>a.date<b.date?-1:1);const last=L[L.length-1]||{},first=L[0]||{};
+ const whr=last.waist&&last.hips?(last.waist/last.hips):null;
+ const sh=last.shoulders&&last.waist?(last.shoulders/last.waist):null;
+ const delta=(k)=>first[k]&&last[k]&&L.length>1?(last[k]-first[k]).toFixed(1):null;
+ const wk=Object.keys(S.workouts).filter(d=>S.workouts[d].finished&&(new Date(today())-new Date(d))<7*864e5).length;
+ return `<h1>Progress</h1>
+ <section class="card"><h2>Check-in</h2><p class="tiny mute">Measure once a week, same day, morning, before eating. Tape snug, not tight. Shoulders: around the widest part of your delts.</p>
+ <form id="logf"><div class="grid2">
+  <div><label for="ld">Date</label><input id="ld" type="date" value="${today()}"></div>
+  <div><label for="lw">Weight (kg)</label><input id="lw" inputmode="decimal" placeholder="${P().weight}"></div>
+  <div><label for="lwa">Waist (cm)</label><input id="lwa" inputmode="decimal" placeholder="narrowest point"></div>
+  <div><label for="lh">Hips (cm)</label><input id="lh" inputmode="decimal" placeholder="widest point"></div>
+  <div><label for="ls">Shoulders (cm)</label><input id="ls" inputmode="decimal"></div>
+  <div><label for="lt">Thigh (cm)</label><input id="lt" inputmode="decimal" placeholder="widest, one leg"></div>
+ </div><label for="ln">Notes (energy, cycle, how clothes fit)</label><input id="ln">
+ <div class="row" style="margin-top:12px"><button class="primary" type="submit">Save check-in</button></div></form></section>
+ <section class="card"><h2>Where you are</h2><div class="grid3" style="margin-top:12px">
+  <div class="stat"><span class="tiny mute">Workouts · 7 days</span><b>${wk} / ${weekPlan().n}</b></div>
+  <div class="stat"><span class="tiny mute">Waist ÷ hips</span><b>${whr?whr.toFixed(2):"—"}</b><span class="tiny mute">hourglass ≈ 0.70</span></div>
+  <div class="stat"><span class="tiny mute">Shoulders ÷ waist</span><b>${sh?sh.toFixed(2):"—"}</b><span class="tiny mute">rising = more taper</span></div>
+  <div class="stat"><span class="tiny mute">Weight change</span><b>${delta("weight")?(delta("weight")>0?"+":"")+delta("weight")+" kg":"—"}</b></div>
+  <div class="stat"><span class="tiny mute">Waist change</span><b>${delta("waist")?(delta("waist")>0?"+":"")+delta("waist")+" cm":"—"}</b></div>
+  <div class="stat"><span class="tiny mute">Shoulder change</span><b>${delta("shoulders")?(delta("shoulders")>0?"+":"")+delta("shoulders")+" cm":"—"}</b></div>
+ </div><p class="tiny mute" style="margin-top:10px">Muscle gain can hold the scale steady while your shape changes. Trust waist, shoulders and photos over weight.</p></section>
+ <section class="card"><div class="row between"><h2>Trend</h2><div class="row" id="mtabs">${["weight","waist","hips","shoulders","thigh"].map(m=>`<button class="chip ${m===metric?"on":""}" data-m="${m}">${m}</button>`).join("")}</div></div>
+  ${L.filter(x=>x[metric]).length>1?`<div class="fig" style="min-height:220px"><svg id="chart"></svg></div>`:`<p class="mute small">Log at least two check-ins with ${metric} to see a trend.</p>`}</section>
+ ${L.length?`<section class="card"><h2>History</h2><div class="scroll"><table><thead><tr><th>Date</th><th>kg</th><th>Waist</th><th>Hips</th><th>Shld</th><th>Thigh</th><th></th></tr></thead><tbody>
+ ${[...L].reverse().map(x=>`<tr><td>${x.date}</td><td>${x.weight??""}</td><td>${x.waist??""}</td><td>${x.hips??""}</td><td>${x.shoulders??""}</td><td>${x.thigh??""}</td><td><button class="ghost tiny" style="min-height:32px;padding:0 10px" data-del="${x.id}" aria-label="Delete">✕</button></td></tr>`).join("")}</tbody></table></div></section>`:""}`}
+let metric="weight";
+function drawChart(){const s=$("#chart");if(!s)return;const L=[...S.logs].filter(x=>x[metric]).sort((a,b)=>a.date<b.date?-1:1);
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const pad={l:40,r:14,t:14,b:26};
+  const ys=L.map(x=>+x[metric]),mn=Math.min(...ys),mx=Math.max(...ys),rg=(mx-mn)||1;
+  const t0=new Date(L[0].date),t1=new Date(L[L.length-1].date),tr=(t1-t0)||1;
+  const X=d=>pad.l+(new Date(d)-t0)/tr*(W-pad.l-pad.r),Y=v=>pad.t+(1-(v-mn+rg*.1)/(rg*1.2))*(H-pad.t-pad.b);
+  const pts=L.map(x=>`${X(x.date)},${Y(+x[metric])}`).join(" ");
+  const ticks=[mn,(mn+mx)/2,mx];
+  s.innerHTML=ticks.map(v=>`<line x1="${pad.l}" x2="${W-pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v.toFixed(1)}</text>`).join("")+
+  `<polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>`+
+  L.map(x=>`<circle cx="${X(x.date)}" cy="${Y(+x[metric])}" r="4" fill="var(--card)" stroke="var(--acc)" stroke-width="2"/>`).join("")+
+  `<text x="${pad.l}" y="${H-6}" font-size="12" fill="var(--mute)">${L[0].date.slice(5)}</text><text x="${W-pad.r}" y="${H-6}" font-size="12" fill="var(--mute)" text-anchor="end">${L[L.length-1].date.slice(5)}</text>`};
+ const ro=new ResizeObserver(draw);ro.observe(s);draw()}
+
+let busy=false;
+function vCoach(){return `<h1>Coach</h1>
+ <section class="card"><p class="small mute" style="margin-top:0">Your coach knows your profile, goal physique, check-ins and workout logs. Ask anything, or tap a starter.</p>
+ <div class="chips">${["Ask me questions to fine-tune my plan","Review my last week","How do I fix my hip dips?","What should I eat today?","Swap an exercise I don't like","Can I make my calves smaller?"].map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div></section>
+ <section class="card" id="chat">${S.chat.length?S.chat.map(m=>`<div class="msg ${m.role==="user"?"u":"a"}">${m.role==="user"?esc(m.content):md(m.content)}</div>`).join(""):'<p class="mute small">No messages yet.</p>'}<div id="live"></div></section>
+ <form id="chatf" class="row" style="flex-wrap:nowrap"><input id="ci" placeholder="Message your coach" autocomplete="off"><button class="primary" ${busy?"disabled":""}>Send</button></form>
+ ${S.chat.length?'<p><button class="ghost tiny" id="clearchat" style="min-height:36px">Clear chat</button></p>':""}`}
+function context(){const p=P(),n=nutrition(),c=cycle();
+ const logs=[...S.logs].sort((a,b)=>a.date<b.date?-1:1).slice(-8);
+ const wks=Object.keys(S.workouts).sort().slice(-10).map(d=>({date:d,day:DAYS[S.workouts[d].day]?.t,ex:Object.fromEntries(Object.entries(S.workouts[d].ex||{}).map(([k,v])=>[EX[k]?.n[0]||k,v.filter(x=>x.r)]))}));
+ return `You are a warm, honest, evidence-based personal trainer and coach inside a fitness app. Today is ${today()}.
+CLIENT PROFILE (JSON): ${JSON.stringify(p)}
+PROGRAM: ${(()=>{const ph=phase();return !ph?"no start date":ph.pre?"pre-season at home, 12-week gym program starts "+p.programStart+" ("+ph.daysTo+" days)":"gym program week "+ph.cyc+"/12 (round "+ph.round+"), phase "+ph.name+(ph.deload?" (DELOAD week)":"")})()}. Phases: weeks 1-4 Foundation, 5-8 Build, 9-12 Power & sculpt; every 4th week deload. Each session starts with power/agility work for badminton (goals: ${(p.sportGoals||[]).join(", ")}) and then strength work for their physique.
+CURRENT PLAN: wants ${p.days} sessions/week; plays ${p.sportName||"no regular sport"}${p.sportName?" every "+(p.sportDays||[]).join(", ")+" (counts as a conditioning day: no lifting that day, no heavy legs the day before; badminton is lunge- and shoulder-heavy)":""}; usually free on ${p.availDays.join(", ")}; ${home()?"training AT HOME"+(p.homeUntil?" until "+p.homeUntil:"")+" with "+(p.equip.join(", ")||"no equipment"):"training at the gym"}. This week (date: session): ${JSON.stringify(Object.fromEntries(Object.entries(weekPlan().plan).map(([d,k])=>[d+" "+dname(d),DAYS[k].t])))}; busy/free overrides: ${JSON.stringify(S.busy)}; workouts: ${JSON.stringify(Object.fromEntries(Object.entries(DAYS).map(([k,d])=>[d.t,exList(k).map(exName)])))}.
+TARGETS: ${p.foodHistory==="yes"?"(calorie numbers hidden by design)":n.kcal+" kcal (maintenance ~"+n.tdee+")"}, protein ${n.protein} g, steps ${n.steps}.
+CYCLE: ${c?"day "+c.d+", "+c.ph:"not tracked"}.
+RECENT CHECK-INS: ${JSON.stringify(logs)}
+RECENT WORKOUTS: ${JSON.stringify(wks)}
+MEALS LOGGED (last 3 days, photo estimates are rough): ${JSON.stringify(Object.fromEntries(Object.keys(S.meals).sort().slice(-3).map(d=>[d,S.meals[d]])))}
+RULES: Tailor everything to their build (see the profile: shoulders, hipVs, hipDips, lowerBody, calves, torso), age, food culture (profile "diet"; give realistic dish-level picks) and their answers. Be honest about genetics: hip dips come from bone structure and can be softened (glute med/upper glute growth, lower body fat) but not erased; calf shape is mostly genetic and can't be spot-reduced; no spot fat loss anywhere. Never suggest crash diets, eating below ~1500 kcal, detox teas, waist trainers or skipping meals. If foodHistory is "yes", never give calorie numbers or weight-loss targets; focus on habits and strength, and gently suggest support if anything sounds like restriction. Flag pain or medical issues to a doctor/physio. When you need more information, ask at most 3 short questions. Keep answers concise and mobile-friendly: short paragraphs or dash bullets, **bold** for key points, no headings or tables.`}
+async function ask(q){if(busy||!q.trim())return;S.chat.push({role:"user",content:q.trim()});busy=true;render();
+ const live=$("#live");const sample=window.claude&&claude.use?await claude.use("sample"):null;
+ if(!sample){S.chat.pop();busy=false;render();toast("Coach is unavailable in this view");return}
+ live.innerHTML='<div class="msg a mute">Thinking…</div>';
+ const hist=S.chat.slice(-16);while(hist.length&&hist[0].role!=="user")hist.shift();
+ const msgs=[{role:"user",content:context()+"\n\nReply 'Ready.' and then answer their messages."},{role:"assistant",content:"Ready."},...hist];
+ try{const r=await sample(msgs,{cache:false,onText:({text})=>{live.innerHTML=`<div class="msg a">${md(text)}</div>`;window.scrollTo(0,document.body.scrollHeight)}});
+  S.chat.push({role:"assistant",content:r.text});if(S.chat.length>40)S.chat=S.chat.slice(-40);save()}
+ catch(e){S.chat.pop();toast(e&&e.code==="rate_limited"?"Coach is busy — try again in a minute":e&&e.code==="not_granted"?"Coach access wasn't allowed":"Coach couldn't answer — try again")}
+ busy=false;render();window.scrollTo(0,document.body.scrollHeight)}
+
+function chips(key,opts,multi){const v=P()[key];return `<div class="chips" data-key="${key}" data-multi="${multi?1:0}">${opts.map(o=>`<button type="button" class="chip ${(multi?v.includes(o):v==o)?"on":""}" data-val="${esc(o)}">${esc(o)}</button>`).join("")}</div>`}
+function vProfile(){const p=P();return `<h1>${p.done?"Your profile":"Let's build your plan"}</h1>
+ <p class="mute small">The more you tell me, the better the plan. Everything here shapes your workouts, targets and coaching. You can change it anytime.</p>
+ <form id="pf">
+ <section class="card"><h2>About you</h2><div class="grid2">
+  <div><label for="p_name">Name (optional)</label><input id="p_name" data-k="name" value="${esc(p.name)}"></div>
+  <div><label for="p_age">Age</label><input id="p_age" data-k="age" inputmode="numeric" value="${p.age}"></div>
+  <div><label for="p_h">Height (cm)</label><input id="p_h" data-k="height" inputmode="decimal" value="${p.height}"></div>
+  <div><label for="p_w">Weight (kg)</label><input id="p_w" data-k="weight" inputmode="decimal" value="${p.weight}"></div>
+  <div><label for="p_e">Ethnicity</label><input id="p_e" data-k="ethnicity" value="${esc(p.ethnicity)}"></div></div></section>
+ <section class="card"><h2>Your build</h2>
+  <label>Shoulders</label>${chips("shoulders",["narrow","average","broad"])}
+  <label>Hips compared with shoulders</label>${chips("hipVs",["narrower","about equal","slightly wider","much wider"])}
+  <label>Hip dips</label>${chips("hipDips",["yes","no"])}
+  <label>Thighs and lower body</label>${chips("lowerBody",["thicker","balanced","slim"])}
+  <label>Calves</label>${chips("calves",["large","average","slim"])}
+  <label>Torso compared with legs</label>${chips("torso",["short","balanced","long"])}
+  <label>Posture (pick any)</label>${chips("posture",["rounded shoulders","anterior pelvic tilt","forward head","not sure"],1)}</section>
+ <section class="card"><h2>Your dream physique</h2>
+  <label for="p_goal">Describe it</label><textarea id="p_goal" data-k="goal">${esc(p.goal)}</textarea>
+  <label>Priorities</label>${chips("priorities",["glutes","waist","back","shoulders","legs","arms","posture","strength"],1)}
+  <label>Timeline</label>${chips("timeline",["3 months","6 months","1 year","no rush"])}</section>
+ <section class="card"><h2>Training</h2>
+  <label>Experience</label>${chips("experience",["beginner","under 1 year","1–3 years","3+ years"])}
+  <label for="p_sp">Regular sport or activity</label><input id="p_sp" data-k="sportName" placeholder="e.g. badminton, dance, swimming" value="${esc(P().sportName)}">
+  <label>Which days?</label>${chips("sportDays",WEEK,1)}
+  <label>What do you want to improve in your sport?</label>${chips("sportGoals",["agility","smash power","faster recovery","endurance","shoulder health"],1)}
+  <p class="tiny mute">No workouts go on these days, and leg-heavy sessions are kept off the day before so your legs are fresh.</p>
+  <label>Days you're usually free to train</label>${chips("availDays",WEEK,1)}
+  <label>Sessions per week</label>${chips("days",["3","4","5","6"])}
+  <p class="tiny mute">If you have fewer free days than sessions, the app runs a shorter version of the plan. You can mark one-off busy or free days on the Train tab.</p>
+  <label>Minutes per session</label>${chips("minutes",["30","45","60","75"])}
+  <label>Where you train</label>${chips("location",["gym","home"])}
+  <label for="p_ps">Gym program start date</label><input id="p_ps" type="date" data-k="programStart" value="${esc(P().programStart)}">
+  <p class="tiny mute">The 12-week gym program counts its weeks and phases from this date: Foundation, Build, then Power & sculpt, with a lighter deload week every 4th week.</p>
+  <label for="p_hu">Home workouts only until (optional)</label><input id="p_hu" type="date" data-k="homeUntil" value="${esc(P().homeUntil)}">
+  <p class="tiny mute">Can't get to the gym for a while? Set a date. Until then every workout switches to its home version, then goes back to the gym automatically.</p>
+  <label>Equipment at home</label>${chips("equip",["dumbbells","bands","kettlebell","pull-up bar","none"],1)}
+  <label for="p_inj">Injuries or pain</label><input id="p_inj" data-k="injuries" placeholder="e.g. knee pain on stairs" value="${esc(p.injuries)}"></section>
+ <section class="card"><h2>Lifestyle</h2><div class="grid2">
+  <div><label for="p_st">Average daily steps</label><input id="p_st" data-k="steps" inputmode="numeric" value="${p.steps}"></div>
+  <div><label for="p_sl">Sleep (hours)</label><input id="p_sl" data-k="sleep" inputmode="decimal" value="${p.sleep}"></div></div>
+  <label for="p_job">Day-to-day activity</label><input id="p_job" data-k="job" value="${esc(p.job)}">
+  <label>Stress level (1 low – 5 high)</label>${chips("stress",["1","2","3","4","5"])}</section>
+ <section class="card"><h2>Hormones & health</h2>
+  <label>Is your cycle regular?</label>${chips("cycleRegular",["yes","no","on hormonal birth control"])}
+  <div class="grid2"><div><label for="p_lp">First day of last period</label><input id="p_lp" type="date" data-k="lastPeriod" value="${esc(p.lastPeriod)}"></div>
+  <div><label for="p_cl">Cycle length (days)</label><input id="p_cl" data-k="cycleLen" inputmode="numeric" value="${p.cycleLen}"></div></div>
+  <label for="p_cond">Conditions (e.g. PCOS, thyroid, asthma)</label><input id="p_cond" data-k="conditions" value="${esc(p.conditions)}"></section>
+ <section class="card"><h2>Food</h2>
+  <label for="p_diet">How you usually eat</label><input id="p_diet" data-k="diet" value="${esc(p.diet)}">
+  <label>Vegetarian or vegan?</label>${chips("veg",["no","vegetarian","vegan"])}
+  <label for="p_pl">Protein foods you like</label><input id="p_pl" data-k="proteinLike" value="${esc(p.proteinLike)}">
+  <label>Eating out / street food</label>${chips("eatOut",["rarely","sometimes","often","almost always"])}
+  <label>Have you ever struggled with dieting, restricting or feeling out of control around food?</label>${chips("foodHistory",["no","yes","prefer not to say"])}
+  <p class="tiny mute">If yes, the app hides calorie numbers and focuses on strength and habits instead.</p></section>
+ <button class="primary" type="submit" style="width:100%">${p.done?"Save profile":"Build my plan"}</button>
+ </form>
+ ${p.done?vReminders()+vData():""}
+ ${p.done?`<p style="margin-top:18px"><button class="ghost tiny" id="reset" style="min-height:36px">Reset all data</button></p><div id="resetc"></div>`:""}`}
+
+/* ---------- reminders ---------- */
+const notifOK=()=>"Notification" in window&&"serviceWorker" in navigator;
+const installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+/* planned, unfinished workout dates from today on, across the next `weeks` weeks */
+function upcoming(weeks=2){const t=today(),out=[];
+ for(let w=0;w<weeks;w++){const ref=addDay(t,7*w),wp=weekPlan(ref);
+  for(const d of wp.ds)if(d>=t&&wp.plan[d]&&!wp.done[d]&&!out.some(o=>o.d===d))out.push({d,t:DAYS[wp.plan[d]].t})}
+ return out}
+function vReminders(){const r=S.rem,perm=notifOK()?Notification.permission:"unsupported",nx=upcoming(1)[0];
+ return `<section class="card"><h2>Workout reminders</h2>
+  <p class="tiny mute">You get a reminder at this time on days that have a workout planned, unless you've already finished it. Days you mark busy or free on the Train tab are taken into account.</p>
+  <label class="row small" style="font-weight:600;flex-wrap:nowrap"><input type="checkbox" id="remon" style="width:22px;min-height:22px;flex:none" ${r.on?"checked":""}> Remind me on workout days</label>
+  <label for="remtime">Time</label><input id="remtime" type="time" value="${esc(r.time)}" style="max-width:180px">
+  ${nx?`<p class="tiny mute" style="margin:8px 0 0">Next planned workout: <b>${esc(nx.t)}</b>, ${new Date(nx.d+"T12:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})}.</p>`:""}
+  ${r.on&&perm==="denied"?`<p class="note" style="margin-top:12px">Notifications are blocked for this app. Turn them on in Android Settings › Apps › Sculpt Coach › Notifications (or Chrome's site settings), then come back.</p>`:""}
+  ${perm==="unsupported"?`<p class="note" style="margin-top:12px">This browser can't show notifications. Use the calendar option below.</p>`:""}
+  ${r.on&&!installed()?`<p class="note" style="margin-top:12px">Install the app first (Chrome menu ⋮ › <b>Add to Home screen</b> / <b>Install app</b>). Android only lets installed apps check for reminders in the background.</p>`:""}
+  <div class="row" style="margin-top:12px">${perm==="granted"?`<button id="remtest">Send a test reminder</button>`:""}<button id="remics">Add next 4 weeks to my calendar</button></div>
+  <p class="tiny mute" style="margin:10px 0 0">When the app is closed, Android decides when it can check, so a notification can arrive late. For alarms that ring exactly on time, also add your workouts to your calendar. Add them again whenever your plan changes.</p></section>`}
+async function swReg(){if(!("serviceWorker" in navigator))return null;try{return await navigator.serviceWorker.ready}catch(e){return null}}
+/* the service worker can't read localStorage, so the page hands it what it needs through the Cache API */
+let remT=null;
+function syncReminders(){clearTimeout(remT);remT=setTimeout(async()=>{if(!("caches" in window))return;
+ const cfg={on:S.rem.on,time:S.rem.time,days:upcoming(2),finished:Object.keys(S.workouts).filter(d=>S.workouts[d].finished&&d>=today()),name:P().name||""};
+ try{const c=await caches.open("sculpt-rem");await c.put("./reminder.json",new Response(JSON.stringify(cfg),{headers:{"content-type":"application/json"}}))}catch(e){}
+ const reg=await swReg();if(!reg)return;
+ if(reg.periodicSync){try{if(S.rem.on){const st=await navigator.permissions.query({name:"periodic-background-sync"});if(st.state==="granted")await reg.periodicSync.register("workout-reminder",{minInterval:60*60*1000})}else await reg.periodicSync.unregister("workout-reminder")}catch(e){}}
+ checkDue()},300)}
+/* while the app is open (or recently backgrounded) check every minute; the service worker covers the rest */
+async function checkDue(){if(!S.rem.on||!notifOK()||Notification.permission!=="granted")return;
+ const t=today(),now=new Date().toTimeString().slice(0,5);if(now<S.rem.time||S.workouts[t]?.finished)return;
+ const it=upcoming(1).find(o=>o.d===t);if(!it)return;
+ const reg=await swReg();if(reg&&reg.active)reg.active.postMessage({type:"check"})}
+setInterval(checkDue,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDue()});
+async function remOn(on){S.rem.on=on;
+ if(on&&notifOK()&&Notification.permission==="default"){const p=await Notification.requestPermission();if(p!=="granted")toast("Notifications not allowed — calendar reminders still work")}
+ save();render()}
+async function remTest(){const reg=await swReg();if(!reg){toast("Reminders need the app opened from its web address, not a file");return}
+ await reg.showNotification("Time to train 💪",{body:"This is a test. Your real reminders look like this.",icon:"icons/icon-192.png",badge:"icons/badge-96.png",tag:"test"});toast("Test sent")}
+function icsFile(){const ev=upcoming(4),[hh,mm]=S.rem.time.split(":"),stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+ const esI=s=>s.replace(/[\\;,]/g,m=>"\\"+m);
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Sculpt Coach//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+ for(const e of ev){const d=e.d.replace(/-/g,""),end=new Date(e.d+"T"+S.rem.time);end.setMinutes(end.getMinutes()+(+P().minutes||60));
+  const pad=n=>String(n).padStart(2,"0"),dtEnd=`${end.getFullYear()}${pad(end.getMonth()+1)}${pad(end.getDate())}T${pad(end.getHours())}${pad(end.getMinutes())}00`;
+  L.push("BEGIN:VEVENT","UID:sculpt-"+d+"@sculptcoach.app","DTSTAMP:"+stamp,"DTSTART:"+d+"T"+hh+mm+"00","DTEND:"+dtEnd,"SUMMARY:"+esI("Workout: "+e.t),"DESCRIPTION:"+esI("Open Sculpt Coach for today's exercises."),
+   "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esI("Workout: "+e.t),"TRIGGER:PT0M","END:VALARM","END:VEVENT")}
+ L.push("END:VCALENDAR");return{text:L.join("\r\n"),n:ev.length}}
+async function remIcs(){const{text,n}=icsFile();if(!n){toast("No workouts planned in the next 4 weeks");return}
+ const f=new File([text],"sculpt-workouts.ics",{type:"text/calendar"});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Workout reminders"});return}catch(e){if(e.name==="AbortError")return}}
+ download(f);toast(n+" workouts saved — open the file to add them")}
+function download(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+
+/* ---------- your data ---------- */
+function vData(){const kb=Math.round((localStorage.getItem("sculpt")||"").length/1024);
+ return `<section class="card"><h2>Your data</h2>
+  <p class="tiny mute">Everything is saved only on this phone (about ${kb} KB). Nothing is uploaded. If you clear Chrome's data, uninstall the app or change phones, it's gone, so download a backup now and then.</p>
+  <input type="file" id="importf" accept="application/json,.json" hidden>
+  <div class="row" style="margin-top:10px"><button id="exportb">Download backup</button><button class="ghost" id="importb">Restore from backup</button></div></section>`}
+function exportData(){download(new File([JSON.stringify(S,null,1)],"sculpt-backup-"+today()+".json",{type:"application/json"}));toast("Backup downloaded")}
+async function importData(file){try{const d=JSON.parse(await file.text());const s=d&&d.state&&d.state.profile?d.state:d;
+  if(!s||!s.profile)throw 0;S=fix(s);save();tab=S.profile.done?"today":"profile";render();toast("Backup restored")}catch(e){toast("That file isn't a Sculpt Coach backup")}}
+
+function render(){nav();const v=$("#view");
+ v.innerHTML=tab==="today"?vToday():tab==="train"?vTrain():tab==="progress"?vProgress():tab==="coach"?vCoach():tab==="food"?vFood():vProfile();
+ if(tab==="progress")drawChart()}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
+ if(b.dataset.avail){const d=b.dataset.avail,usual=P().availDays.includes(dname(d)),cur=S.busy[d];
+  if(sportUsual(d))cur==="free"?delete S.busy[d]:S.busy[d]="free";else if(usual)cur==="busy"?delete S.busy[d]:S.busy[d]="busy";else cur==="free"?delete S.busy[d]:S.busy[d]="free";
+  const cut=new Date(Date.now()-30*864e5).toLocaleDateString("en-CA");for(const k of Object.keys(S.busy))if(k<cut)delete S.busy[k];
+  selDay=null;save();render();toast(sportUsual(d)?(S.busy[d]==="free"?"No "+P().sportName.toLowerCase()+" that day, free for a workout":P().sportName+" back on"):S.busy[d]==="busy"?"Marked busy, week re-planned":S.busy[d]==="free"?"Marked free, week re-planned":"Back to your usual schedule");return}
+ if(b.dataset.go){tab=b.dataset.go;if(b.dataset.day)selDay=b.dataset.day;render();scrollTo(0,0);return}
+ if(b.dataset.day&&tab==="train"){selDay=b.dataset.day;render();return}
+ if(b.dataset.cuisine){cuisine=b.dataset.cuisine;render();return}
+ if(b.dataset.m){metric=b.dataset.m;render();return}
+ if(b.dataset.q){ask(b.dataset.q);return}
+ if(b.dataset.del){S.logs=S.logs.filter(x=>x.id!==b.dataset.del);save();render();return}
+ if(b.dataset.val){const g=b.closest(".chips"),k=g.dataset.key,v=b.dataset.val;
+  if(g.dataset.multi==="1"){const a=P()[k];P()[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}
+  else P()[k]=["days","minutes","stress"].includes(k)?+v:v;
+  g.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",g.dataset.multi==="1"?P()[k].includes(c.dataset.val):c.dataset.val==P()[k]));save();return}
+ if(b.id==="finish"){const d=today();S.workouts[d]=S.workouts[d]&&S.workouts[d].day===selDay?S.workouts[d]:{day:selDay,ex:{}};S.workouts[d].finished=true;save();toast("Workout saved — nice work");render();return}
+ if(b.id==="clearchat"){S.chat=[];save();render();return}
+ if(b.id==="reset"){$("#resetc").innerHTML='<p class="note">This deletes your profile, check-ins, workouts and chat. <button class="primary" id="reset2" style="margin-top:8px">Yes, delete everything</button></p>';return}
+ if(b.id==="pick"){$("#mealfile").click();return}
+ if(b.id==="clearimg"){if(draft.url)URL.revokeObjectURL(draft.url);draft.url=draft.blob=null;render();return}
+ if(b.id==="estimate"){estimate();return}
+ if(b.id==="remtest"){remTest();return}
+ if(b.id==="remics"){remIcs();return}
+ if(b.id==="exportb"){exportData();return}
+ if(b.id==="importb"){$("#importf").click();return}
+ if(b.id==="savemanual"){const dish=$("#mdish").value.trim(),num=id=>{const el=$(id),v=el?parseFloat(el.value):NaN;return isNaN(v)?0:v};
+  if(!dish){toast("Add what you ate");return}
+  const d=today();(S.meals[d]=S.meals[d]||[]).push({dish:dish.slice(0,80),protein:num("#mprot"),kcal:num("#mkcal"),time:new Date().toTimeString().slice(0,5)});
+  const cut=new Date(Date.now()-60*864e5).toLocaleDateString("en-CA");for(const k of Object.keys(S.meals))if(k<cut)delete S.meals[k];
+  save();render();toast("Meal saved");return}
+ if(b.id==="discard"){if(draft.url)URL.revokeObjectURL(draft.url);draft={note:""};render();return}
+ if(b.id==="savemeal"){const r=draft.res,d=today();const g=(id,def)=>{const el=$(id);const v=el?parseFloat(el.value):NaN;return isNaN(v)?def:v};
+  (S.meals[d]=S.meals[d]||[]).push({dish:($("#rdish").value||r.dish).slice(0,80),protein:g("#rprot",r.protein),kcal:g("#rkcal",r.kcal),time:new Date().toTimeString().slice(0,5)});
+  const cut=new Date(Date.now()-60*864e5).toLocaleDateString("en-CA");for(const k of Object.keys(S.meals))if(k<cut)delete S.meals[k];
+  if(draft.url)URL.revokeObjectURL(draft.url);draft={note:""};save();render();toast("Meal saved");return}
+ if(b.dataset.delmeal!==undefined){const a=S.meals[today()]||[];a.splice(+b.dataset.delmeal,1);save();render();return}
+ if(b.id==="reset2"){S=fix({});save();tab="profile";render()}
+});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.prep!==undefined){S.prep[t.dataset.prep]=t.checked?1:0;save();return}if(t.id==="mealnote")draft.note=t.value;
+ if(t.id==="remtime"&&t.value){S.rem.time=t.value;save();return}
+ if(t.dataset.k){const num=["age","height","weight","steps","sleep","cycleLen"].includes(t.dataset.k);P()[t.dataset.k]=num?(parseFloat(t.value)||0):t.value;save()}
+ if(t.dataset.ex){const d=today();if(!S.workouts[d]||S.workouts[d].day!==selDay)S.workouts[d]={day:selDay,ex:{}};
+  const ex=S.workouts[d].ex,a=ex[t.dataset.ex]=ex[t.dataset.ex]||[];const i=+t.dataset.i;a[i]=a[i]||{};
+  a[i][t.dataset.f]=t.type==="checkbox"?(t.checked?1:""):t.value;for(let j=0;j<a.length;j++)a[j]=a[j]||{};save()}
+});
+document.addEventListener("change",async e=>{
+ if(e.target.id==="remon"){remOn(e.target.checked);return}
+ if(e.target.id==="importf"){if(e.target.files[0])importData(e.target.files[0]);return}
+ if(e.target.id!=="mealfile"||!e.target.files[0])return;
+ draft.note=($("#mealnote")||{}).value||draft.note;const blob=await shrink(e.target.files[0]);
+ if(draft.url)URL.revokeObjectURL(draft.url);draft.blob=blob;draft.url=URL.createObjectURL(blob);draft.res=null;draft.err="";render()});
+document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
+ if(f.id==="pf"){P().done=true;save();tab="today";render();scrollTo(0,0);toast("Plan updated for you")}
+ if(f.id==="logf"){const g=id=>{const v=parseFloat($(id).value);return isNaN(v)?undefined:v};
+  const x={id:Date.now().toString(36),date:$("#ld").value||today(),weight:g("#lw"),waist:g("#lwa"),hips:g("#lh"),shoulders:g("#ls"),thigh:g("#lt"),note:$("#ln").value};
+  if(!x.weight&&!x.waist&&!x.hips&&!x.shoulders&&!x.thigh){toast("Add at least one measurement");return}
+  if(x.weight)P().weight=x.weight;S.logs.push(x);save();render();toast("Check-in saved")}
+ if(f.id==="chatf"){const v=$("#ci").value;ask(v)}
+});
+/* opened from a reminder notification (or a home-screen shortcut) */
+if(S.profile.done&&/^#(today|train|food|progress)$/.test(location.hash))tab=location.hash.slice(1);
+addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(S.profile.done&&["today","train","food","progress"].includes(h)){tab=h;render();scrollTo(0,0)}});
+render();
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").then(()=>syncReminders()).catch(()=>{});
+}
+</script>
+</body>
+</html>
